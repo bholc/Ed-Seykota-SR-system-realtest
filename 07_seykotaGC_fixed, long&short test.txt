@@ -1,0 +1,64 @@
+Import:	
+	DataSource:	Norgate
+	IncludeList:	&SB
+	StartDate:	Earliest
+	EndDate:	Latest
+	SaveAs:	SeykotaSR.rtd
+
+Settings:	
+	DataFile:	SeykotaSR.rtd
+	StartDate:	01-01-2013
+	EndDate:	01-01-2023
+	AccountSize:	1000000
+	UseAvailableBars:	True 
+	
+Parameters:	
+	slow_length:	20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420
+	fast_length:	5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105
+	Heat:	0.05 // 5% heat
+	SlipTicks:	3 // ticks of slippage
+
+Data:	
+	slow_support:	Lowest(L, slow_length)
+	slow_resistance:	Highest(H, slow_length)
+	slow_breakout:	H > slow_resistance[1]
+	slow_breakdown:	L < slow_support[1]
+	
+	slow_trend:	Select(slow_breakout, 1, slow_breakdown, -1, slow_trend[1])
+
+	fast_support:	Lowest(L, fast_length)
+	fast_resistance:	Highest(H, fast_length)
+	
+	long_buy_stop:	fast_resistance
+	long_protective_stop:	fast_support
+
+	short_sell_stop:	fast_support // note this is defined as the long_protective_stop
+	short_protective_stop:	fast_resistance  // note this is defined as the long_buy_stop
+	
+	risk_per_lot:	Abs(long_buy_stop - long_protective_stop) // Absolute value applies it equally to the same short variables
+	
+Charts:
+	slow_sup:	slow_support[1]
+	slow_res:	slow_resistance[1]
+	fast_sup:	fast_support[1]
+	fast_res:	fast_resistance[1]
+	trend:	slow_trend[1] {^}
+	risk:	risk_per_lot[1] {|}
+
+Template: common
+	Quantity:	S.Alloc * Heat / risk_per_lot / PointValue
+	Slippage:	SlipTicks * TickSize
+	
+Strategy: Long
+	Using:	common
+	Side:	Long
+	EntrySetup:	barnum > fast_length and slow_trend = 1
+	EntryStop:	long_buy_stop
+	ExitStop:	long_protective_stop
+	
+Strategy: Short 
+	Using:	common
+	Side:	Short
+	EntrySetup:	barnum > fast_length and slow_trend = -1
+	EntryStop:	short_sell_stop
+	ExitStop:	short_protective_stop	
