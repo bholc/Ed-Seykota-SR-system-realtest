@@ -1,0 +1,9 @@
+# RealTest generated files
+*.bak
+*.log
+*.rpt
+*.rtj
+*.csv
+
+# Environment
+.env
